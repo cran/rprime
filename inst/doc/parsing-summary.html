@@ -12,7 +12,7 @@
 
 <meta name="author" content="Tristan Mahr" />
 
-<meta name="date" content="2025-04-25" />
+<meta name="date" content="2026-11-30" />
 
 <title>Parsing summary</title>
 
@@ -50,8 +50,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -62,7 +63,7 @@ div.sourceCode { overflow: auto; }
 }
 @media print {
 pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
 }
 pre.numberSource code
 { counter-reset: source-line 0; }
@@ -340,7 +341,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Parsing summary</h1>
 <h4 class="author">Tristan Mahr</h4>
-<h4 class="date">2025-04-25</h4>
+<h4 class="date">2026-11-30</h4>
 
 
 
@@ -367,11 +368,11 @@ extracting data from Eprime text files.</p>
 <strong>frames</strong>. Each frame is a list of key-value pairs. Frames
 are bracketed by special start and stop lines.</p>
 <p>Each file begins with a special <strong>Header</strong> frame. The
-header is set off by the brackets <code>*** Header Start***</code> and
-<code>*** Header End***</code>. The fields in the header describe the
+header is set off by the brackets <code>*** Header Start ***</code> and
+<code>*** Header End ***</code>. The fields in the header describe the
 basic settings of the experiment. A header frame looks like something
-this (the several-hundred character-long <code>Clock.Information</code>
-line has been omitted):</p>
+like this (the <code>Clock.Information</code> line, several hundred
+characters long, has been omitted):</p>
 <pre><code>*** Header Start ***
 VersionPersist: 1
 LevelName: Session
@@ -399,9 +400,9 @@ Group: 1
 Display.RefreshRate: 60.003
 *** Header End ***</code></pre>
 <p>The other frames in the text file are <strong>LogFrames</strong>.
-These record data about the individual procedures or trials are executed
-during the experiment. The following lines immediately follow the header
-from the previous example:</p>
+These record data about the individual procedures or trials that are
+executed during the experiment. The following lines immediately follow
+the header from the previous example:</p>
 <pre><code>    Level: 2
     *** LogFrame Start ***
     Procedure: FamTask
@@ -424,8 +425,8 @@ higher-order sections of the experiment. For example, practice trials
 may be nested inside of a practice block of an experiment. The level of
 nesting in the above frame is indicated by the number of tabs before
 each line as well as the <code>Level</code> line. The only Level 1
-frames in an experiment appear to the header frame and the final frame
-of an experiment (which largely duplicates the header frame).</p>
+frames in an experiment appear to be the header frame and the final
+frame of an experiment (which largely duplicates the header frame).</p>
 <p>Some <strong>special fields</strong> appear in every log-frame. These
 fields are <code>Procedure</code>, <code>Running</code>,
 <code>[Running].Sample</code>, <code>[Running].Cycle</code> and
@@ -446,7 +447,7 @@ number.</p>
 <ol style="list-style-type: decimal">
 <li>Read in the Eprime file.</li>
 <li>Create <code>EprimeFrame</code> objects.
-<ol style="list-style-type: lower-alpha">
+<ol style="list-style-type: decimal">
 <li>Extract the frames.</li>
 <li>Create key-value pairs inside the frame by splitting text lines at
 <code>:</code> characters.</li>
@@ -457,14 +458,14 @@ with an added <code>EprimeFrame</code> class.</li>
 <li>Bundle the frames from an experiment together inside of a
 <code>FrameList</code> object.</li>
 </ol>
-<p>Each of these steps is handled by some lower level functions.
+<p>Each of these steps is handled by some lower-level functions.
 <strong>In practice, only two high-level functions are necessary to
-transform from a text file to a list of
-<code>Eprime.Frame objects</code>: <code>read_eprime</code> and
-<code>FrameList</code>.</strong> Here’s how these two functions can be
+transform from a text file to a list of <code>EprimeFrame</code>
+objects: <code>read_eprime()</code> and
+<code>FrameList()</code>.</strong> Here’s how these two functions can be
 used to get us the header frame from a text file.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">library</span>(<span class="st">&quot;rprime&quot;</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>eprime_lists <span class="ot">&lt;-</span> <span class="fu">FrameList</span>(<span class="fu">read_eprime</span>(<span class="st">&quot;data/MINP_001L00XS1.txt&quot;</span>))</span>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">library</span>(rprime)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>eprime_lists <span class="ot">&lt;-</span> <span class="fu">FrameList</span>(<span class="fu">read_eprime</span>(<span class="fu">example_eprime_file</span>(<span class="st">&quot;MINP&quot;</span>)))</span>
 <span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>eprime_lists[[<span class="dv">1</span>]]</span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; List of 21</span></span>
 <span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt;  $ Eprime.Level       : num 1</span></span>
@@ -493,19 +494,19 @@ used to get us the header frame from a text file.</p>
 <h3>File reading</h3>
 <p>Lines from the text file are read into R and stored into a character
 vector. Here are the first few lines from the example file:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>exp_lines <span class="ot">&lt;-</span> <span class="fu">read_eprime</span>(<span class="st">&quot;data/MINP_001L00XS1.txt&quot;</span>)</span>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>exp_lines <span class="ot">&lt;-</span> <span class="fu">read_eprime</span>(<span class="fu">example_eprime_file</span>(<span class="st">&quot;MINP&quot;</span>))</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">head</span>(exp_lines)</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;*** Header Start ***&quot; &quot;VersionPersist: 1&quot;    &quot;LevelName: Session&quot;  </span></span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; [4] &quot;LevelName: Block&quot;     &quot;LevelName: Trial&quot;     &quot;LevelName: SubTrial&quot;</span></span></code></pre></div>
 <p>Some things to note about file reading. By default, the enormous
 <code>Clock.Information</code> lines are omitted. Also, if the file is
 not an Eprime <code>.txt</code> file, a <strong>dummy header</strong> is
-created so that the file may be treated like any other like Eprime. The
+created so that the file may be treated like any other Eprime file. The
 user is warned as this happens.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>bad_lines <span class="ot">&lt;-</span> <span class="fu">read_eprime</span>(<span class="st">&quot;data/not_an_eprime_file.txt&quot;</span>)</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; Warning in read_eprime(&quot;data/not_an_eprime_file.txt&quot;):</span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; data/not_an_eprime_file.txt is not an Eprime txt file. Dummy text will be used</span></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; instead.</span></span>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>bad_lines <span class="ot">&lt;-</span> <span class="fu">read_eprime</span>(<span class="fu">example_eprime_file</span>(<span class="st">&quot;not_an_eprime_file&quot;</span>))</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; Warning in read_eprime(example_eprime_file(&quot;not_an_eprime_file&quot;)):</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; C:/Users/trist/AppData/Local/Temp/Rtmpw5ymZz/Rinst72744b522f9/rprime/example-data/not_an_eprime_file.txt</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; is not an Eprime txt file. Dummy text will be used instead.</span></span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">head</span>(bad_lines)</span>
 <span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;*** Header Start ***&quot; &quot;*** Header End ***&quot;</span></span></code></pre></div>
 <p>I chose to use a dummy header instead of raising an error so that
@@ -520,7 +521,7 @@ bracketing lines. When there is no closing bracket, as when an
 experiment is aborted, a warning is raised and the partial frame is
 skipped.</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co"># Experiment aborted on trial 3</span></span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>aborted <span class="ot">&lt;-</span> <span class="fu">FrameList</span>(<span class="fu">read_eprime</span>(<span class="st">&quot;data/MP_Block1_001P00XA1.txt&quot;</span>))</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>aborted <span class="ot">&lt;-</span> <span class="fu">FrameList</span>(<span class="fu">read_eprime</span>(<span class="fu">example_eprime_file</span>(<span class="st">&quot;MP&quot;</span>)))</span>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; Warning in make_ranges(starts, ends, eprime_log): Incomplete Log Frame found on line 72</span></span>
 <span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt;      *** LogFrame Start ***</span></span>
 <span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt;      TrialList: 3</span></span>
@@ -534,14 +535,14 @@ skipped.</p>
 <span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt;      CarrierDur: 1858</span></span>
 <span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt;      AttentionDur: 914</span></span></code></pre></div>
 <p>The low-level function for chunking the lines of text is
-<code>extract_chunks</code>. During the chunking, some metadata is
+<code>extract_chunks()</code>. During the chunking, some metadata is
 inserted into the frames as additional <code>Key: Value</code> lines.
 These fields are:</p>
 <ol style="list-style-type: decimal">
 <li><code>Eprime.FrameNumber</code>, the number of the log frame in the
 file</li>
-<li><code>Eprime.Basename</code>, the <code>basename</code> of the
-source file</li>
+<li><code>Eprime.Basename</code>, the <code>basename()</code> of the
+source file, without its extension</li>
 <li>The header frame also gets the lines <code>Procedure: Header</code>
 and <code>Running: Header</code>.</li>
 </ol>
@@ -563,10 +564,10 @@ second frame looks after chunking.</p>
 </div>
 <div id="building-lists-from-key-value-strings" class="section level3">
 <h3>Building lists from “Key: Value” strings</h3>
-<p>The data from each log-frame have been stored as character vector in
-a list. Next, we convert each vector of <code>&quot;Key: Value&quot;</code>
-strings into a list of named elements. <code>EprimeFrame</code> carries
-out this task.</p>
+<p>The data from each log-frame have been stored as a character vector
+in a list. Next, we convert each vector of <code>&quot;Key: Value&quot;</code>
+strings into a list of named elements. <code>EprimeFrame()</code>
+carries out this task.</p>
 <p>During this stage, the special fields (noted above) are parsed. The
 original form of the special fields is:</p>
 <pre><code>   Running: [Key]
@@ -574,14 +575,14 @@ original form of the special fields is:</p>
    [Key].Cycle: [Cycle]
    [Key].Sample: [Sample]</code></pre>
 <p>These <code>[Key]</code> values make it harder to merge together
-data-frames later on, since each unique <code>[Key]</code> gets its own
+dataframes later on, since each unique <code>[Key]</code> gets its own
 column name. Therefore, we normalize these fields like so:</p>
 <ol style="list-style-type: decimal">
-<li><code>[Key]: [Value]</code> line is deleted and stored in the
+<li>The <code>[Key]: [Value]</code> line is deleted and stored in the
 <code>Eprime.LevelName</code> field instead as
 <code>&quot;[Key]_[Value]&quot;</code>.</li>
 <li><code>[Key].Sample</code> and <code>[Key].Cycle</code> are renamed
-to just <code>Cycle</code> and <code>Sample</code>.</li>
+to just <code>Sample</code> and <code>Cycle</code>, respectively.</li>
 </ol>
 <p>One additional field is added, <code>Eprime.Level</code>, to record
 the depth of nesting (equal to the number of tabs plus one).</p>

@@ -12,7 +12,7 @@
 
 <meta name="author" content="Tristan Mahr" />
 
-<meta name="date" content="2025-04-25" />
+<meta name="date" content="2026-11-30" />
 
 <title>Working with multiple files</title>
 
@@ -50,8 +50,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -62,7 +63,7 @@ div.sourceCode { overflow: auto; }
 }
 @media print {
 pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
 }
 pre.numberSource code
 { counter-reset: source-line 0; }
@@ -340,47 +341,50 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Working with multiple files</h1>
 <h4 class="author">Tristan Mahr</h4>
-<h4 class="date">2025-04-25</h4>
+<h4 class="date">2026-11-30</h4>
 
 
 
 <p>Suppose we want to load all the Eprime files in a directory and
-combine the results in dataframe.</p>
+combine the results in a dataframe.</p>
 <p>My strategy in this scenario is to figure out what I need to do for a
 single file and then wrap those steps in a function that takes a
-filepath to a txt file and returns a dataframe. After some exploration
+filepath to a text file and returns a dataframe. After some exploration
 and interactive programming, I come up with the following function.</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(<span class="st">&quot;plyr&quot;</span>)</span>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(plyr)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>reduce_sails <span class="ot">&lt;-</span> <span class="cf">function</span>(sails_path) {</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  sails_lines <span class="ot">&lt;-</span> <span class="fu">read_eprime</span>(sails_path)</span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  sails_frames <span class="ot">&lt;-</span> <span class="fu">FrameList</span>(sails_lines)</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>  </span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a></span>
 <span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  <span class="co"># Trials occur at level 3</span></span>
 <span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  sails_frames <span class="ot">&lt;-</span> <span class="fu">keep_levels</span>(sails_frames, <span class="dv">3</span>)</span>
 <span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>  sails <span class="ot">&lt;-</span> <span class="fu">to_data_frame</span>(sails_frames)</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  </span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a></span>
 <span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="co"># Tidy up</span></span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  to_pick <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Eprime.Basename&quot;</span>, <span class="st">&quot;Running&quot;</span>, <span class="st">&quot;Module&quot;</span>, <span class="st">&quot;Sound&quot;</span>, </span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>               <span class="st">&quot;Sample&quot;</span>, <span class="st">&quot;Correct&quot;</span>, <span class="st">&quot;Response&quot;</span>)</span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  sails <span class="ot">&lt;-</span> sails[to_pick]</span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>  running_map <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">TrialLists =</span> <span class="st">&quot;Trial&quot;</span>, <span class="at">PracticeBlock =</span> <span class="st">&quot;Practice&quot;</span>)</span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>  sails<span class="sc">$</span>Running <span class="ot">&lt;-</span> running_map[sails<span class="sc">$</span>Running]</span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  </span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>  <span class="co"># Renumber trials in the practice and experimental blocks separately.</span></span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>  <span class="co"># Numerically code correct response.</span></span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>  sails <span class="ot">&lt;-</span> <span class="fu">ddply</span>(sails, .(Running), mutate, </span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>                 <span class="at">TrialNumber =</span> <span class="fu">seq</span>(<span class="at">from =</span> <span class="dv">1</span>, <span class="at">to =</span> <span class="fu">length</span>(Running)),</span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>                 <span class="at">CorrectResponse =</span> <span class="fu">ifelse</span>(Correct <span class="sc">==</span> Response, <span class="dv">1</span>, <span class="dv">0</span>))</span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>  sails<span class="sc">$</span>Sample <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
-<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>  </span>
-<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a>  <span class="co"># Optionally, one might save the processed file via: </span></span>
-<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a>  <span class="co"># csv &lt;- paste0(file_path_sans_ext(sails_path), &quot;.csv&quot;)</span></span>
-<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a>  <span class="co"># write.csv(sails, csv, row.names = FALSE)</span></span>
-<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a>  sails</span>
-<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a>}</span></code></pre></div>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  to_pick <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>    <span class="st">&quot;Eprime.Basename&quot;</span>, <span class="st">&quot;Running&quot;</span>, <span class="st">&quot;Module&quot;</span>, <span class="st">&quot;Sound&quot;</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>    <span class="st">&quot;Sample&quot;</span>, <span class="st">&quot;Correct&quot;</span>, <span class="st">&quot;Response&quot;</span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>  )</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>  sails <span class="ot">&lt;-</span> sails[to_pick]</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  running_map <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">TrialLists =</span> <span class="st">&quot;Trial&quot;</span>, <span class="at">PracticeBlock =</span> <span class="st">&quot;Practice&quot;</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>  sails<span class="sc">$</span>Running <span class="ot">&lt;-</span> running_map[sails<span class="sc">$</span>Running]</span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>  <span class="co"># Renumber trials in the practice and experimental blocks separately.</span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>  <span class="co"># Numerically code correct response.</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>  sails <span class="ot">&lt;-</span> <span class="fu">ddply</span>(sails, .(Running), mutate,</span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a>    <span class="at">TrialNumber =</span> <span class="fu">seq</span>(<span class="at">from =</span> <span class="dv">1</span>, <span class="at">to =</span> <span class="fu">length</span>(Running)),</span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>    <span class="at">CorrectResponse =</span> <span class="fu">ifelse</span>(Correct <span class="sc">==</span> Response, <span class="dv">1</span>, <span class="dv">0</span>)</span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a>  )</span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a>  sails<span class="sc">$</span>Sample <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a>  <span class="co"># Optionally, one might save the processed file via:</span></span>
+<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a>  <span class="co"># csv &lt;- paste0(file_path_sans_ext(sails_path), &quot;.csv&quot;)</span></span>
+<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a>  <span class="co"># write.csv(sails, csv, row.names = FALSE)</span></span>
+<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a>  sails</span>
+<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a>}</span></code></pre></div>
 <p>Here’s a preview of what the function returns when given a
 filepath.</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">reduce_sails</span>(<span class="st">&quot;data/SAILS/SAILS_001X00XS1.txt&quot;</span>))</span>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">head</span>(<span class="fu">reduce_sails</span>(<span class="fu">example_eprime_file</span>(<span class="st">&quot;SAILS1&quot;</span>)))</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt;   Eprime.Basename  Running Module     Sound Correct Response TrialNumber</span></span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; 1 SAILS_001X00XS1 Practice   LAKE LAKE1.WAV    Word     Word           1</span></span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt; 2 SAILS_001X00XS1 Practice   LAKE  MAKE.WAV NotWord  NotWord           2</span></span>
@@ -395,46 +399,50 @@ filepath.</p>
 <span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; 4               1</span></span>
 <span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt; 5               1</span></span>
 <span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt; 6               1</span></span></code></pre></div>
-<p>Now that the function works on one file, I can use <code>ldply</code>
-to apply the function to several files, returning results in a single
-dataframe. (For <code>dplyr</code>, I would <code>lapply</code> the
-function to each path to get a list of dataframes, then use
-<code>bind_rows</code> to combine into a single dataframe.)</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>sails_paths <span class="ot">&lt;-</span> <span class="fu">list.files</span>(<span class="st">&quot;data/SAILS/&quot;</span>, <span class="at">pattern =</span> <span class="st">&quot;.txt&quot;</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
+<p>Now that the function works on one file, I can use
+<code>ldply()</code> to apply the function to several files, returning
+results in a single dataframe. (For <code>dplyr</code>, I would use
+<code>lapply()</code> to apply the function to each path to get a list
+of dataframes, then use <code>bind_rows()</code> to combine into a
+single dataframe.)</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>sails_paths <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">example_eprime_file</span>(<span class="st">&quot;SAILS1&quot;</span>), <span class="fu">example_eprime_file</span>(<span class="st">&quot;SAILS2&quot;</span>))</span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>sails_paths</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;data/SAILS/SAILS_001X00XS1.txt&quot; &quot;data/SAILS/SAILS_002X00XS1.txt&quot;</span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>ensemble <span class="ot">&lt;-</span> <span class="fu">ldply</span>(sails_paths, reduce_sails)</span></code></pre></div>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;C:/Users/trist/AppData/Local/Temp/Rtmpw5ymZz/Rinst72744b522f9/rprime/example-data/SAILS/SAILS_001X00XS1.txt&quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt; [2] &quot;C:/Users/trist/AppData/Local/Temp/Rtmpw5ymZz/Rinst72744b522f9/rprime/example-data/SAILS/SAILS_002X00XS1.txt&quot;</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>ensemble <span class="ot">&lt;-</span> <span class="fu">ldply</span>(sails_paths, reduce_sails)</span></code></pre></div>
 <p>Finally, with all of the subjects’ data contained in a single
-dataframe, I can use <code>ddply</code> plus <code>summarise</code> and
-compute summary scores at different levels of aggregation within each
+dataframe, I can use <code>ddply()</code> with <code>summarise()</code>
+to compute summary scores at different levels of aggregation within each
 subject.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Score trials within subjects</span></span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>overall <span class="ot">&lt;-</span> <span class="fu">ddply</span>(ensemble, .(Eprime.Basename, Running), summarise, </span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>                 <span class="at">Score =</span> <span class="fu">sum</span>(CorrectResponse),</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>                 <span class="at">PropCorrect =</span> Score <span class="sc">/</span> <span class="fu">length</span>(CorrectResponse))</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>overall</span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt;   Eprime.Basename  Running Score PropCorrect</span></span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; 1 SAILS_001X00XS1 Practice    10   1.0000000</span></span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; 2 SAILS_001X00XS1    Trial    61   0.8714286</span></span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; 3 SAILS_002X00XS1 Practice     9   0.9000000</span></span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; 4 SAILS_002X00XS1    Trial    57   0.8142857</span></span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a></span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co"># Score modules within subjects</span></span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>modules <span class="ot">&lt;-</span> <span class="fu">ddply</span>(ensemble, .(Eprime.Basename, Running, Module), summarise, </span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>                 <span class="at">Score =</span> <span class="fu">sum</span>(CorrectResponse),</span>
-<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>                 <span class="at">PropCorrect =</span> <span class="fu">mean</span>(CorrectResponse))</span>
-<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a>modules</span>
-<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co">#&gt;    Eprime.Basename  Running Module Score PropCorrect</span></span>
-<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="co">#&gt; 1  SAILS_001X00XS1 Practice   LAKE    10   1.0000000</span></span>
-<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="co">#&gt; 2  SAILS_001X00XS1    Trial    CAT     9   0.9000000</span></span>
-<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="co">#&gt; 3  SAILS_001X00XS1    Trial   LAKE    10   1.0000000</span></span>
-<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="co">#&gt; 4  SAILS_001X00XS1    Trial    RAT    16   0.8000000</span></span>
-<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt; 5  SAILS_001X00XS1    Trial    SUE    26   0.8666667</span></span>
-<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a><span class="co">#&gt; 6  SAILS_002X00XS1 Practice   LAKE     9   0.9000000</span></span>
-<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a><span class="co">#&gt; 7  SAILS_002X00XS1    Trial    CAT     8   0.8000000</span></span>
-<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="co">#&gt; 8  SAILS_002X00XS1    Trial   LAKE    10   1.0000000</span></span>
-<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="co">#&gt; 9  SAILS_002X00XS1    Trial    RAT    11   0.5500000</span></span>
-<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="co">#&gt; 10 SAILS_002X00XS1    Trial    SUE    28   0.9333333</span></span></code></pre></div>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>overall <span class="ot">&lt;-</span> <span class="fu">ddply</span>(ensemble, .(Eprime.Basename, Running), summarise,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">Score =</span> <span class="fu">sum</span>(CorrectResponse),</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">PropCorrect =</span> Score <span class="sc">/</span> <span class="fu">length</span>(CorrectResponse)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>overall</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt;   Eprime.Basename  Running Score PropCorrect</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; 1 SAILS_001X00XS1 Practice    10   1.0000000</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; 2 SAILS_001X00XS1    Trial    61   0.8714286</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; 3 SAILS_002X00XS1 Practice     9   0.9000000</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; 4 SAILS_002X00XS1    Trial    57   0.8142857</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co"># Score modules within subjects</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>modules <span class="ot">&lt;-</span> <span class="fu">ddply</span>(ensemble, .(Eprime.Basename, Running, Module), summarise,</span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>  <span class="at">Score =</span> <span class="fu">sum</span>(CorrectResponse),</span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a>  <span class="at">PropCorrect =</span> <span class="fu">mean</span>(CorrectResponse)</span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a>)</span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>modules</span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="co">#&gt;    Eprime.Basename  Running Module Score PropCorrect</span></span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="co">#&gt; 1  SAILS_001X00XS1 Practice   LAKE    10   1.0000000</span></span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="co">#&gt; 2  SAILS_001X00XS1    Trial    CAT     9   0.9000000</span></span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="co">#&gt; 3  SAILS_001X00XS1    Trial   LAKE    10   1.0000000</span></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a><span class="co">#&gt; 4  SAILS_001X00XS1    Trial    RAT    16   0.8000000</span></span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a><span class="co">#&gt; 5  SAILS_001X00XS1    Trial    SUE    26   0.8666667</span></span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="co">#&gt; 6  SAILS_002X00XS1 Practice   LAKE     9   0.9000000</span></span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="co">#&gt; 7  SAILS_002X00XS1    Trial    CAT     8   0.8000000</span></span>
+<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="co">#&gt; 8  SAILS_002X00XS1    Trial   LAKE    10   1.0000000</span></span>
+<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a><span class="co">#&gt; 9  SAILS_002X00XS1    Trial    RAT    11   0.5500000</span></span>
+<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a><span class="co">#&gt; 10 SAILS_002X00XS1    Trial    SUE    28   0.9333333</span></span></code></pre></div>
 
 
 

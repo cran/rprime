@@ -1,20 +1,21 @@
-## ----echo = FALSE, message = FALSE--------------------------------------------
-library("rprime")
-library("knitr")
+## -----------------------------------------------------------------------------
+library(rprime)
+library(knitr)
 opts_chunk$set(
   comment = "#>",
   error = FALSE,
   tidy = FALSE,
-  collapse = TRUE)
+  collapse = TRUE
+)
 options(str = strOptions(vec.len = 2))
 
-## ----eval = FALSE-------------------------------------------------------------
+## -----------------------------------------------------------------------------
 # install.packages("rprime")
 
 ## -----------------------------------------------------------------------------
-library("rprime")
+library(rprime)
 # Read in an Eprime text file
-experiment_lines <- read_eprime("data/SAILS/SAILS_001X00XS1.txt")
+experiment_lines <- read_eprime(example_eprime_file("SAILS1"))
 
 # Extract and parse the log-frames from the file
 experiment_data <- FrameList(experiment_lines)
@@ -54,8 +55,9 @@ sue_trials_df <- to_data_frame(sue_trials)
 str(sue_trials_df)
 
 # Don't need every column
-columns_to_keep <- c("Eprime.Basename", "Module", "Sample", 
-                     "Correct", "Response")
+columns_to_keep <- c(
+  "Eprime.Basename", "Module", "Sample", "Correct", "Response"
+)
 sue_trials_df <- sue_trials_df[columns_to_keep]
 head(sue_trials_df)
 
@@ -63,7 +65,7 @@ head(sue_trials_df)
 # Right now the sample numbers are stored as character values
 str(sue_trials_df)
 
-library("readr")
+library(readr)
 sue_trials_df <- type_convert(sue_trials_df)
 # Now, they are stored as integers...
 str(sue_trials_df)
